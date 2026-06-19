@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spidey Alert">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Spidey Alert 🕷️</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f0f5;
+    --muted: #6b6b80;
+    --red: #e63946;
+    --red-dim: rgba(230,57,70,0.15);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.12);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.12);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',system-ui,sans-serif; min-height:100dvh; padding:0 0 40px; }
+
+  .hero { padding: 52px 20px 24px; text-align:center; }
+  .spider { font-size: 52px; margin-bottom:12px; display:block; }
+  .hero h1 { font-size:22px; font-weight:700; letter-spacing:-0.3px; }
+  .hero p { font-size:13px; color:var(--muted); margin-top:6px; }
+
+  .section { padding: 0 16px; margin-bottom:16px; }
+  .section-label { font-size:11px; font-weight:600; letter-spacing:0.6px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; padding-left:4px; }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+
+  .theatre-row { display:flex; align-items:center; padding:14px 16px; gap:12px; border-bottom:1px solid var(--border); }
+  .theatre-row:last-child { border-bottom:none; }
+  .theatre-icon { width:36px; height:36px; border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+  .theatre-info { flex:1; min-width:0; }
+  .theatre-name { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .theatre-meta { font-size:12px; color:var(--muted); margin-top:2px; }
+  .theatre-badge { font-size:11px; font-weight:600; padding:4px 10px; border-radius:20px; flex-shrink:0; }
+  .badge-waiting { background:var(--surface2); color:var(--muted); }
+  .badge-checking { background:var(--amber-dim); color:var(--amber); }
+  .badge-live { background:var(--green-dim); color:var(--green); }
+  .badge-error { background:var(--red-dim); color:var(--red); }
+
+  .site-row { display:flex; align-items:center; padding:12px 16px; gap:10px; border-bottom:1px solid var(--border); }
+  .site-row:last-child { border-bottom:none; }
+  .site-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .dot-idle { background:var(--muted); opacity:0.4; }
+  .dot-checking { background:var(--amber); animation:pulse 1.2s ease-in-out infinite; }
+  .dot-live { background:var(--green); }
+  .dot-error { background:var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .site-name { font-size:13px; flex:1; }
+  .site-status { font-size:12px; color:var(--muted); }
+
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 10px; text-align:center; }
+  .stat-val { font-size:22px; font-weight:700; }
+  .stat-lbl { font-size:11px; color:var(--muted); margin-top:3px; }
+
+  .interval-row { display:flex; align-items:center; gap:12px; padding:16px; }
+  .interval-label { font-size:13px; color:var(--muted); white-space:nowrap; }
+  input[type=range] { flex:1; -webkit-appearance:none; height:4px; background:var(--surface2); border-radius:2px; outline:none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:var(--text); }
+  .interval-val { font-size:13px; font-weight:600; min-width:32px; text-align:right; }
+
+  #mainBtn {
+    display:block; width:calc(100% - 32px); margin:0 16px 12px;
+    padding:16px; font-size:16px; font-weight:700; letter-spacing:0.2px;
+    border-radius:var(--radius); border:none; cursor:pointer;
+    background:var(--red); color:#fff;
+    transition:transform 0.1s, opacity 0.1s;
+  }
+  #mainBtn:active { transform:scale(0.98); opacity:0.9; }
+  #mainBtn.running { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  #mainBtn:disabled { opacity:0.4; }
+
+  .log-wrap { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+  .log-inner { max-height:160px; overflow-y:auto; padding:12px; }
+  .log-entry { font-size:11px; font-family:'SF Mono',ui-monospace,monospace; color:var(--muted); padding:2px 0; }
+  .log-entry.ok { color:var(--green); }
+  .log-entry.found { color:var(--green); font-weight:700; }
+  .log-entry.err { color:var(--red); }
+
+  .install-banner { margin:0 16px 16px; background:var(--blue-dim); border:1px solid rgba(96,165,250,0.2); border-radius:var(--radius); padding:14px 16px; display:flex; align-items:center; gap:12px; }
+  .install-banner p { font-size:13px; color:var(--blue); line-height:1.4; }
+  .install-banner span { font-size:24px; flex-shrink:0; }
+
+  .notif-banner { margin:0 16px 16px; background:var(--amber-dim); border:1px solid rgba(251,191,36,0.2); border-radius:var(--radius); padding:14px 16px; display:none; }
+  .notif-banner p { font-size:13px; color:var(--amber); line-height:1.4; }
+
+  .alarm-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.9); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:100; padding:32px; text-align:center; }
+  .alarm-overlay.show { display:flex; }
+  .alarm-spider { font-size:80px; animation:spin 0.6s ease-in-out infinite alternate; }
+  @keyframes spin { from{transform:rotate(-10deg) scale(0.95)} to{transform:rotate(10deg) scale(1.05)} }
+  .alarm-title { font-size:28px; font-weight:800; color:var(--green); margin:20px 0 8px; letter-spacing:-0.5px; }
+  .alarm-sub { font-size:15px; color:var(--muted); margin-bottom:32px; line-height:1.5; }
+  .alarm-btn { padding:16px 40px; border-radius:var(--radius); border:none; font-size:16px; font-weight:700; cursor:pointer; background:var(--green); color:#000; margin:6px; }
+  .alarm-dismiss { padding:12px 32px; border-radius:var(--radius); border:1px solid var(--border); font-size:14px; font-weight:500; cursor:pointer; background:transparent; color:var(--muted); margin:6px; }
+</style>
+</head>
+<body>
+
+<div class="alarm-overlay" id="alarmOverlay">
+  <div class="alarm-spider">🕷️</div>
+  <div class="alarm-title">TICKETS ARE LIVE!</div>
+  <div class="alarm-sub" id="alarmSub">Booking is now open.<br>Grab your seats NOW!</div>
+  <button class="alarm-btn" id="alarmBook">Book Now</button>
+  <button class="alarm-dismiss" id="alarmDismiss">Dismiss</button>
+</div>
+
+<div class="hero">
+  <span class="spider">🕷️</span>
+  <h1>Spider-Man: Brand New Day</h1>
+  <p>Chennai ticket alert · July 30 · EPIQ / PLF</p>
+</div>
+
+<div class="install-banner" id="installBanner">
+  <span>📲</span>
+  <p>Add to home screen for best experience — tap Share → <strong>Add to Home Screen</strong></p>
+</div>
+
+<div class="notif-banner" id="notifBanner">
+  <p>⚠️ Notifications blocked. Enable them in Settings to get alerted when tickets open.</p>
+</div>
+
+<div class="section">
+  <div class="section-label">Theatres watching</div>
+  <div class="card">
+    <div class="theatre-row">
+      <div class="theatre-icon" style="background:rgba(230,57,70,0.15);">🎬</div>
+      <div class="theatre-info">
+        <div class="theatre-name">Rakki Cinemas EPIQ</div>
+        <div class="theatre-meta">Kelambakkam · OMR · EPIQ PLF</div>
+      </div>
+      <div class="theatre-badge badge-waiting" id="badge-rakki">waiting</div>
+    </div>
+    <div class="theatre-row">
+      <div class="theatre-icon" style="background:rgba(96,165,250,0.15);">🎥</div>
+      <div class="theatre-info">
+        <div class="theatre-name">PVR INOX Phoenix</div>
+        <div class="theatre-meta">Velachery · Big Pix / INOX Luxe</div>
+      </div>
+      <div class="theatre-badge badge-waiting" id="badge-phoenix">waiting</div>
+    </div>
+    <div class="theatre-row">
+      <div class="theatre-icon" style="background:rgba(74,222,128,0.12);">🍿</div>
+      <div class="theatre-info">
+        <div class="theatre-name">PVR Grand Mall</div>
+        <div class="theatre-meta">Perambur · Grand Mall Chennai</div>
+      </div>
+      <div class="theatre-badge badge-waiting" id="badge-pvr">waiting</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Booking sites</div>
+  <div class="card">
+    <div class="site-row">
+      <div class="site-dot dot-idle" id="dot-bms"></div>
+      <div class="site-name">BookMyShow</div>
+      <div class="site-status" id="status-bms">not checked</div>
+    </div>
+    <div class="site-row">
+      <div class="site-dot dot-idle" id="dot-district"></div>
+      <div class="site-name">District by Zomato</div>
+      <div class="site-status" id="status-district">not checked</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Stats</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-val" id="statChecks">0</div>
+      <div class="stat-lbl">checks</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statInterval">60s</div>
+      <div class="stat-lbl">interval</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statNext">—</div>
+      <div class="stat-lbl">next in</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="card">
+    <div class="interval-row">
+      <span class="interval-label">Check every</span>
+      <input type="range" id="intervalSlider" min="1" max="5" value="1" step="1">
+      <span class="interval-val" id="intervalVal">1m</span>
+    </div>
+  </div>
+</div>
+
+<button id="mainBtn">🕷️ Start Monitoring</button>
+
+<div class="section">
+  <div class="section-label">Log</div>
+  <div class="log-wrap">
+    <div class="log-inner" id="logInner"></div>
+  </div>
+</div>
+
+<script>
+const INTERVALS = [1,2,3,5,10];
+let intervalIdx = 0;
+let running = false;
+let timer = null;
+let countdown = null;
+let checks = 0;
+let secondsLeft = 0;
+let notifGranted = false;
+let liveUrl = null;
+
+const BACKEND = 'https://YOUR-PROJECT.vercel.app/api/check';
+
+const TARGETS = {
+  bms:      { label: 'BookMyShow' },
+  district: { label: 'District'   },
+};
+
+const THEATRES = {
+  rakki: { keywords: ['rakki','kelambakkam','epiq'], name: 'Rakki EPIQ', bookUrl: 'https://in.bookmyshow.com/buytickets/spider-man-brand-new-day/movie-chennai-ET00415982-MT/' },
+  phoenix: { keywords: ['phoenix','velachery','inox luxe','big pix'], name: 'PVR INOX Phoenix', bookUrl: 'https://in.bookmyshow.com/buytickets/spider-man-brand-new-day/movie-chennai-ET00415982-MT/' },
+  pvr: { keywords: ['grand','perambur','pvr grand'], name: 'PVR Grand Mall', bookUrl: 'https://in.bookmyshow.com/buytickets/spider-man-brand-new-day/movie-chennai-ET00415982-MT/' }
+};
+
+function log(msg, cls='') {
+  const el = document.getElementById('logInner');
+  const now = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'log-entry' + (cls ? ' '+cls : '');
+  div.textContent = `[${now}] ${msg}`;
+  el.prepend(div);
+  const entries = el.querySelectorAll('.log-entry');
+  if (entries.length > 40) entries[entries.length-1].remove();
+}
+
+function setDot(id, state) {
+  const el = document.getElementById('dot-'+id);
+  el.className = 'site-dot';
+  el.classList.add(state === 'checking' ? 'dot-checking' : state === 'live' ? 'dot-live' : state === 'error' ? 'dot-error' : 'dot-idle');
+}
+
+function setStatus(id, txt) {
+  document.getElementById('status-'+id).textContent = txt;
+}
+
+function setBadge(id, state, txt) {
+  const el = document.getElementById('badge-'+id);
+  el.className = 'theatre-badge';
+  el.classList.add('badge-'+state);
+  el.textContent = txt;
+}
+
+function playAlarm() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const beep = (f, t, d) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = f; o.type = 'sine';
+      g.gain.setValueAtTime(0.5, ctx.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+t+d);
+      o.start(ctx.currentTime+t); o.stop(ctx.currentTime+t+d+0.05);
+    };
+    [880,1100,880,1100,1320].forEach((f,i) => beep(f, i*0.2, 0.18));
+    setTimeout(() => {
+      try { ctx.close(); } catch(e) {}
+    }, 2000);
+  } catch(e) {}
+}
+
+function showAlarm(foundTheatres, url) {
+  liveUrl = url;
+  const sub = foundTheatres.length
+    ? `Open on: ${foundTheatres.join(', ')}\nGrab your seats NOW!`
+    : 'Booking is now open!';
+  document.getElementById('alarmSub').textContent = sub;
+  document.getElementById('alarmOverlay').classList.add('show');
+  playAlarm();
+  if (navigator.vibrate) navigator.vibrate([300,100,300,100,600]);
+}
+
+document.getElementById('alarmBook').addEventListener('click', () => {
+  if (liveUrl) window.open(liveUrl, '_blank');
+  document.getElementById('alarmOverlay').classList.remove('show');
+});
+document.getElementById('alarmDismiss').addEventListener('click', () => {
+  document.getElementById('alarmOverlay').classList.remove('show');
+});
+
+function sendPush(title, body) {
+  if (notifGranted) {
+    try { new Notification(title, { body, icon: 'icons/icon-192.png' }); } catch(e) {}
+  }
+}
+
+async function runCheck() {
+  checks++;
+  document.getElementById('statChecks').textContent = checks;
+  log(`Check #${checks} starting…`);
+
+  ['bms','district'].forEach(k => { setDot(k,'checking'); setStatus(k,'checking…'); });
+  ['rakki','phoenix','pvr'].forEach(k => setBadge(k,'checking','checking…'));
+
+  try {
+    const res = await fetch(BACKEND + '?t=' + Date.now(), { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    Object.entries(data.results).forEach(([key, r]) => {
+      if (r.error) {
+        setDot(key, 'error'); setStatus(key, 'error');
+        log(`${r.label}: ${r.error}`, 'err');
+      } else if (r.live) {
+        setDot(key, 'live'); setStatus(key, '🟢 LIVE');
+        log(`✅ ${r.label}: TICKETS LIVE!`, 'found');
+      } else {
+        setDot(key, 'idle'); setStatus(key, 'not open yet');
+        log(`${r.label}: not open yet`);
+      }
+    });
+
+    ['rakki','phoenix','pvr'].forEach(k => {
+      if (data.foundTheatres.includes(k)) {
+        setBadge(k,'live','🟢 Live');
+      } else {
+        setBadge(k,'waiting','waiting');
+      }
+    });
+
+    if (data.anyLive) {
+      sendPush('🕷️ Tickets LIVE!', 'Spider-Man: Brand New Day is now bookable in Chennai!');
+      showAlarm(data.foundTheatres, 'https://in.bookmyshow.com/buytickets/spider-man-brand-new-day/movie-chennai-ET00415982-MT/');
+      stopMonitoring();
+      return;
+    }
+
+  } catch(e) {
+    ['bms','district'].forEach(k => { setDot(k,'error'); setStatus(k,'error'); });
+    ['rakki','phoenix','pvr'].forEach(k => setBadge(k,'waiting','waiting'));
+    log('Backend error: ' + e.message, 'err');
+  }
+
+  startCountdown();
+}
+
+function startCountdown() {
+  secondsLeft = INTERVALS[intervalIdx] * 60;
+  if (countdown) clearInterval(countdown);
+  countdown = setInterval(() => {
+    secondsLeft--;
+    document.getElementById('statNext').textContent = secondsLeft > 60
+      ? Math.ceil(secondsLeft/60) + 'm'
+      : secondsLeft + 's';
+    if (secondsLeft <= 0) clearInterval(countdown);
+  }, 1000);
+}
+
+function stopMonitoring() {
+  running = false;
+  if (timer) clearInterval(timer);
+  if (countdown) clearInterval(countdown);
+  timer = null; countdown = null;
+  document.getElementById('mainBtn').textContent = '🕷️ Start Monitoring';
+  document.getElementById('mainBtn').classList.remove('running');
+  document.getElementById('statNext').textContent = '—';
+  ['bms','district'].forEach(k => { setDot(k,'idle'); setStatus(k,'not checked'); });
+  ['rakki','phoenix','pvr'].forEach(k => setBadge(k,'waiting','waiting'));
+}
+
+document.getElementById('intervalSlider').addEventListener('input', function() {
+  intervalIdx = parseInt(this.value) - 1;
+  const m = INTERVALS[intervalIdx];
+  document.getElementById('intervalVal').textContent = m + 'm';
+  document.getElementById('statInterval').textContent = m * 60 + 's';
+  if (running && timer) {
+    clearInterval(timer);
+    timer = setInterval(runCheck, m * 60 * 1000);
+  }
+});
+
+document.getElementById('mainBtn').addEventListener('click', async function() {
+  if (running) { stopMonitoring(); return; }
+
+  if ('Notification' in window && Notification.permission === 'default') {
+    const p = await Notification.requestPermission();
+    notifGranted = p === 'granted';
+    if (p === 'denied') document.getElementById('notifBanner').style.display = 'block';
+  } else {
+    notifGranted = Notification.permission === 'granted';
+    if (Notification.permission === 'denied') document.getElementById('notifBanner').style.display = 'block';
+  }
+
+  running = true;
+  this.textContent = '⏹ Stop Monitoring';
+  this.classList.add('running');
+  const m = INTERVALS[intervalIdx];
+  document.getElementById('statInterval').textContent = m * 60 + 's';
+  log('Monitoring started — checking every ' + m + 'm');
+  await runCheck();
+  if (running) timer = setInterval(runCheck, m * 60 * 1000);
+});
+
+if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+  document.getElementById('installBanner').style.display = 'none';
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
